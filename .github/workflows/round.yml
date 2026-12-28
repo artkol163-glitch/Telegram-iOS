@@ -2,7 +2,7 @@ name: Round video build
 on: workflow_dispatch
 jobs:
   build:
-    runs-on: macos-27
+    runs-on: xcode-27
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
@@ -13,7 +13,7 @@ jobs:
           API_HASH: ${{ secrets.TG_API_HASH }}
         run: |
           set -e
-          sudo xcode-select -s /Applications/Xcode_$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])').app
+          sudo xcode-select -s /Applications/Xcode_27.1.app || true
           python3 - <<'PY'
           import json, os
           c = json.load(open('build-system/appstore-configuration.json'))
@@ -21,7 +21,7 @@ jobs:
           json.dump(c, open('/tmp/config.json', 'w'))
           PY
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
-          python3 -u build-system/Make/Make.py --bazelUserRoot=/private/var/tmp/_bazel build \
+          python3 -u build-system/Make/Make.py --bazelUserRoot=/private/var/tmp/_bazel --overrideXcodeVersion build \
             --configurationPath=/tmp/config.json \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 --buildNumber=100000
