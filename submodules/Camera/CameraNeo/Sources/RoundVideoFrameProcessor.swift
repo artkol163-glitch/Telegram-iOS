@@ -222,8 +222,8 @@ private final class RoundVideoLanczosScaler {
 }
 
 final class RoundVideoFrameProcessor {
-    static let outputWidth = 480
-    static let outputHeight = 480
+    static var outputWidth: Int { ((UserDefaults.standard.object(forKey: "roundVideoSide") as? Int) ?? 480) }
+    static var outputHeight: Int { ((UserDefaults.standard.object(forKey: "roundVideoSide") as? Int) ?? 480) }
 
     private let device: MTLDevice
     private let mediaQueue: DispatchQueue

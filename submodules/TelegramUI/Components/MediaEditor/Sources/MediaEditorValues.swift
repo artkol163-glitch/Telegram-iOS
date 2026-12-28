@@ -199,7 +199,7 @@ public enum MediaQualityPreset: Int32 {
         case .compressedVeryHigh:
             return 6600
         case .videoMessage:
-            return 1200
+            return ((UserDefaults.standard.object(forKey: "roundVideoKbps") as? Int) ?? 1200)
         case .profileLow:
             return 1100
         case .profile:
@@ -2063,7 +2063,7 @@ func targetSize(cropSize: CGSize, rotateSideward: Bool = false) -> CGSize {
 }
 
 private struct VideoMessageExportSettings {
-    static let maximumDimension: CGFloat = 480.0
+    static var maximumDimension: CGFloat { CGFloat(((UserDefaults.standard.object(forKey: "roundVideoSide") as? Int) ?? 480)) }
 
     let dimensions: CGSize
     let bitrateKbps: Int
@@ -2080,7 +2080,7 @@ private struct VideoMessageExportSettings {
             cropSize: CGSize(width: cropSize.width * scale, height: cropSize.height * scale),
             rotateSideward: rotateSideward
         )
-        self.bitrateKbps = max(self.dimensions.width, self.dimensions.height) <= 400.0 ? 1000 : 1200
+        self.bitrateKbps = ((UserDefaults.standard.object(forKey: "roundVideoKbps") as? Int) ?? 1200)
     }
 }
 

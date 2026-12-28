@@ -353,7 +353,7 @@ final class CameraOutput: NSObject {
             orientation = .landscapeRight
             
             let compressionProperties: [String: Any] = [
-                AVVideoAverageBitRateKey: 1000 * 1000,
+                AVVideoAverageBitRateKey: ((UserDefaults.standard.object(forKey: "roundVideoKbps") as? Int) ?? 1200) * 1000,
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
                 AVVideoH264EntropyModeKey: AVVideoH264EntropyModeCABAC
             ]

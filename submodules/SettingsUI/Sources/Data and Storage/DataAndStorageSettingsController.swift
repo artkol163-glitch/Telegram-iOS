@@ -23,6 +23,7 @@ public enum AutomaticSaveIncomingPeerType {
 }
 
 private final class DataAndStorageControllerArguments {
+    var cycleRoundVideo: (String) -> Void = { _ in }
     let openStorageUsage: () -> Void
     let openNetworkUsage: () -> Void
     let openProxy: () -> Void
@@ -76,6 +77,7 @@ private enum DataAndStorageSection: Int32 {
     case other
     case connection
     case sensitiveContent
+    case roundVideo
 }
 
 public enum DataAndStorageEntryTag: ItemListItemTag, Equatable {
@@ -124,6 +126,7 @@ private enum DataAndStorageEntry: ItemListNodeEntry {
     case sensitiveContent(String, Bool)
     case sensitiveContentInfo(String)
     
+    case roundVideo(String, String, String, Int32)
     case connectionHeader(PresentationTheme, String)
     case connectionProxy(PresentationTheme, String, String)
     
@@ -143,6 +146,8 @@ private enum DataAndStorageEntry: ItemListNodeEntry {
                 return DataAndStorageSection.sensitiveContent.rawValue
             case .connectionHeader, .connectionProxy:
                 return DataAndStorageSection.connection.rawValue
+            case .roundVideo:
+                return DataAndStorageSection.roundVideo.rawValue
         }
     }
     
@@ -192,11 +197,19 @@ private enum DataAndStorageEntry: ItemListNodeEntry {
                 return 38
             case .connectionProxy:
                 return 39
+            case let .roundVideo(_, _, _, index):
+                return 40 + index
         }
     }
     
     static func ==(lhs: DataAndStorageEntry, rhs: DataAndStorageEntry) -> Bool {
         switch lhs {
+            case let .roundVideo(k, t, v, i):
+                if case let .roundVideo(rk, rt, rv, ri) = rhs, k == rk, t == rt, v == rv, i == ri {
+                    return true
+                } else {
+                    return false
+                }
             case let .storageUsage(lhsTheme, lhsText, lhsValue):
                 if case let .storageUsage(rhsTheme, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue {
                     return true
@@ -339,6 +352,10 @@ private enum DataAndStorageEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let arguments = arguments as! DataAndStorageControllerArguments
         switch self {
+            case let .roundVideo(key, text, value, _):
+                return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: text, label: value, sectionId: self.section, style: .blocks, action: {
+                    arguments.cycleRoundVideo(key)
+                })
             case let .storageUsage(_, text, value):
                 return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.storageUsage, title: text, label: value, sectionId: self.section, style: .blocks, minimumLabelSpacing: 6.0, action: {
                     arguments.openStorageUsage()
@@ -431,8 +448,9 @@ private enum DataAndStorageEntry: ItemListNodeEntry {
 }
 
 private struct DataAndStorageControllerState: Equatable {
+    var revision: Int = 0
     static func ==(lhs: DataAndStorageControllerState, rhs: DataAndStorageControllerState) -> Bool {
-        return true
+        return lhs.revision == rhs.revision
     }
 }
 
@@ -640,6 +658,9 @@ private func dataAndStorageControllerEntries(context: AccountContext, state: Dat
     entries.append(.connectionHeader(presentationData.theme, presentationData.strings.ChatSettings_ConnectionType_Title.uppercased()))
     entries.append(.connectionProxy(presentationData.theme, presentationData.strings.SocksProxySetup_Title, proxyValue))
         
+    entries.append(.roundVideo("roundVideoSide", "Кружки: разрешение", "\(((UserDefaults.standard.object(forKey: "roundVideoSide") as? Int) ?? 480)) px", 0))
+    entries.append(.roundVideo("roundVideoKbps", "Кружки: битрейт", "\(((UserDefaults.standard.object(forKey: "roundVideoKbps") as? Int) ?? 1200)) кбит/с", 1))
+    
     return entries
 }
 
@@ -881,6 +902,19 @@ public func dataAndStorageController(context: AccountContext, focusOnItemTag: Da
             update()
         }
     })
+    
+    var roundVideoRevision = 0
+    arguments.cycleRoundVideo = { key in
+        let isSide = key == "roundVideoSide"
+        let options = isSide ? [400, 480, 512, 640] : [1000, 1200, 2000, 3000, 4000]
+        let current = (UserDefaults.standard.object(forKey: key) as? Int) ?? (isSide ? 480 : 1200)
+        let index = options.firstIndex(of: current) ?? 0
+        UserDefaults.standard.set(options[(index + 1) % options.count], forKey: key)
+        roundVideoRevision += 1
+        var state = initialState
+        state.revision = roundVideoRevision
+        statePromise.set(state)
+    }
     
     let preferences = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ApplicationSpecificPreference(key: ApplicationSpecificPreferencesKeys.mediaAutoSaveSettings))
     |> map { entry -> MediaAutoSaveSettings in

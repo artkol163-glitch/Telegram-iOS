@@ -1316,7 +1316,10 @@ static CGFloat progressOfSampleBufferInTimeRange(CMSampleBufferRef sampleBuffer,
             return (CGSize){ 1920.0f, 1920.0f };
             
         case TGMediaVideoConversionPresetVideoMessage:
-            return (CGSize){ 384.0f, 384.0f };
+            {
+            NSInteger side = [[NSUserDefaults standardUserDefaults] integerForKey:@"roundVideoSide"] ?: 480;
+            return (CGSize){ (CGFloat)side, (CGFloat)side };
+        }
         
         case TGMediaVideoConversionPresetProfileLow:
             return (CGSize){ 720.0f, 720.0f };
@@ -1455,7 +1458,7 @@ static CGFloat progressOfSampleBufferInTimeRange(CMSampleBufferRef sampleBuffer,
             return 6600;
             
         case TGMediaVideoConversionPresetVideoMessage:
-            return 1000;
+            return [[NSUserDefaults standardUserDefaults] integerForKey:@"roundVideoKbps"] ?: 1200;
             
         case TGMediaVideoConversionPresetProfile:
             return 1500;

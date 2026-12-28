@@ -12,7 +12,10 @@ import LottieBinding
 import GZip
 import AppBundle
 
-let videoMessageDimensions = PixelDimensions(width: 400, height: 400)
+var videoMessageDimensions: PixelDimensions {
+    let side = Int32(((UserDefaults.standard.object(forKey: "roundVideoSide") as? Int) ?? 480))
+    return PixelDimensions(width: side, height: side)
+}
 
 func allocateOutputBufferPool(with inputFormatDescription: CMFormatDescription, outputRetainedBufferCountHint: Int) -> (
     outputBufferPool: CVPixelBufferPool?,
